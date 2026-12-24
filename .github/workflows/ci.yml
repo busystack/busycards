@@ -21,10 +21,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '25.0.1'
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.1'
@@ -34,6 +30,13 @@ jobs:
       - name: Prepare and verify Bubblewrap mount isolation
         run: bash native/microsoft_auth_helper/tests/prepare_ci_bubblewrap.sh
 
+      - name: Download and verify the pinned official Temurin archive
+        run: bash tool/ci-download-temurin.sh
+      - uses: actions/setup-java@v6
+        with:
+          distribution: jdkfile
+          java-version: '25.0.1+8'
+          jdk-file: ${{ runner.temp }}/busycards-temurin-25.0.1.tar.gz
       - name: Verify current source and resolved Git releases
         run: python3 tool/verify.py
       - name: Build deterministic source and Linux artifacts
@@ -92,10 +95,6 @@ jobs:
                 raise ValueError('Application manifest or lockfile missing')
             tar.extractall('.',filter='data')
           PYCODE
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '25.0.1'
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.1'
@@ -105,6 +104,14 @@ jobs:
       - name: Prepare and verify Bubblewrap mount isolation
         run: bash native/microsoft_auth_helper/tests/prepare_ci_bubblewrap.sh
 
+      - name: Download and verify the pinned official Temurin archive
+        working-directory: busycards
+        run: bash tool/ci-download-temurin.sh
+      - uses: actions/setup-java@v6
+        with:
+          distribution: jdkfile
+          java-version: '25.0.1+8'
+          jdk-file: ${{ runner.temp }}/busycards-temurin-25.0.1.tar.gz
       - name: Verify the extracted application and resolved Git releases
         working-directory: busycards
         run: python3 tool/verify.py
