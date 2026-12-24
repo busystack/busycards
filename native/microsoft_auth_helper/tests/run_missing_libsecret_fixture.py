@@ -8,6 +8,9 @@ import subprocess
 import sys
 import tempfile
 
+if len(sys.argv) != 2:
+    raise SystemExit("Usage: run_missing_libsecret_fixture.py HELPER|--probe")
+probe_only = sys.argv[1] == "--probe"
 helper = str(Path(sys.argv[1]).resolve())
 library = Path("/usr/lib/x86_64-linux-gnu/libsecret-1.so.0").resolve(strict=True)
 with tempfile.TemporaryDirectory(prefix="busycards-missing-libsecret-") as temporary:
@@ -27,8 +30,15 @@ with tempfile.TemporaryDirectory(prefix="busycards-missing-libsecret-") as tempo
     env.pop("DISPLAY", None)
     env.pop("WAYLAND_DISPLAY", None)
     hidden = subprocess.run(namespace + ["stat", "-c", "%s", str(library)],
-                            env=env, capture_output=True, timeout=10, check=True)
-    assert hidden.stdout.strip() == b"0"
+                            env=env, capture_output=True, timeout=10)
+    if hidden.returncode:
+        diagnostic = hidden.stderr.decode(errors="replace").strip()
+        raise SystemExit(f"Bubblewrap mount probe exited {hidden.returncode}: {diagnostic}")
+    if hidden.stdout.strip() != b"0":
+        raise SystemExit("Bubblewrap did not hide libsecret inside the test namespace")
+    if probe_only:
+        print("Bubblewrap isolated the libsecret fixture mount")
+        sys.exit(0)
     for method in ("version", "listAccounts"):
         request = json.dumps({"version": 1, "requestId": "missing-libsecret",
                               "method": method,

@@ -30,7 +30,10 @@ jobs:
           flutter-version: '3.50.1'
           channel: stable
       - name: Linux dependencies
-        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libhandy-1-dev libsecret-1-dev xvfb dbus-x11 gnome-keyring python3 bubblewrap desktop-file-utils appstream
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libhandy-1-dev libsecret-1-dev xvfb dbus-x11 gnome-keyring python3 bubblewrap apparmor-profiles desktop-file-utils appstream
+      - name: Prepare and verify Bubblewrap mount isolation
+        run: bash native/microsoft_auth_helper/tests/prepare_ci_bubblewrap.sh
+
       - name: Verify current source and resolved Git releases
         run: python3 tool/verify.py
       - name: Build deterministic source and Linux artifacts
@@ -45,20 +48,40 @@ jobs:
             validation/*-contract.json
 
   verify:
-    if: ${{ inputs.source_bundle_url != '' && inputs.source_bundle_sha256 != '' }}
+    needs: current-source
+    if: ${{ !cancelled() && (needs.current-source.result == 'success' || (inputs.source_bundle_url != '' && inputs.source_bundle_sha256 != '')) }}
     runs-on: ubuntu-24.04
     steps:
-      - name: Fetch and verify the standalone application archive
+      - uses: actions/download-artifact@v8.0.1
+        if: inputs.source_bundle_url == ''
+        with:
+          name: busycards-current-source-${{ github.sha }}
+          path: source-input
+      - name: Verify and extract the standalone application archive
         env:
           SOURCE_URL: ${{ inputs.source_bundle_url }}
           SOURCE_SHA256: ${{ inputs.source_bundle_sha256 }}
         run: |
           python3 - <<'PYCODE'
-          import hashlib, os, pathlib, re, tarfile, urllib.request
-          url=os.environ['SOURCE_URL']; expected=os.environ['SOURCE_SHA256']
-          if not url.startswith('https://') or not re.fullmatch('[a-f0-9]{64}',expected): raise ValueError('HTTPS URL and SHA-256 required')
-          data=urllib.request.urlopen(url,timeout=60).read(32*1024*1024)
-          if hashlib.sha256(data).hexdigest()!=expected: raise ValueError('Source checksum mismatch')
+          import hashlib, json, os, pathlib, re, tarfile, urllib.request
+          limit = 32 * 1024 * 1024
+          url = os.environ['SOURCE_URL']
+          expected = os.environ['SOURCE_SHA256']
+          name = 'busycards-0.1.0-source.tar.gz'
+          if url or expected:
+            if not url.startswith('https://') or not re.fullmatch('[a-f0-9]{64}', expected):
+              raise ValueError('HTTPS URL and SHA-256 required')
+            with urllib.request.urlopen(url, timeout=60) as source:
+              data = source.read(limit + 1)
+          else:
+            source, = pathlib.Path('source-input').rglob(name)
+            manifest = json.loads(source.with_name('manifest.json').read_text())
+            record, = (item for item in manifest['artifacts'] if item['file'] == name)
+            expected = record['sha256']
+            with source.open('rb') as stream:
+              data = stream.read(limit + 1)
+          if len(data) > limit or hashlib.sha256(data).hexdigest() != expected:
+            raise ValueError('Source checksum or size check failed')
           archive=pathlib.Path('source.tar.gz'); archive.write_bytes(data)
           with tarfile.open(archive) as tar:
             members = tar.getmembers()
@@ -78,7 +101,10 @@ jobs:
           flutter-version: '3.50.1'
           channel: stable
       - name: Linux dependencies
-        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libhandy-1-dev libsecret-1-dev xvfb dbus-x11 gnome-keyring python3 bubblewrap desktop-file-utils appstream
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libhandy-1-dev libsecret-1-dev xvfb dbus-x11 gnome-keyring python3 bubblewrap apparmor-profiles desktop-file-utils appstream
+      - name: Prepare and verify Bubblewrap mount isolation
+        run: bash native/microsoft_auth_helper/tests/prepare_ci_bubblewrap.sh
+
       - name: Verify the extracted application and resolved Git releases
         working-directory: busycards
         run: python3 tool/verify.py
