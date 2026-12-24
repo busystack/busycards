@@ -336,7 +336,7 @@ void main() {
     final controller = TextEditingController(text: 'planning');
     addTearDown(controller.dispose);
     final png = base64Decode(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL1WQAAAABJRU5ErkJggg==',
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==',
     );
     final service = GtkHeaderIconService.testing(
       initialCatalog: GtkHeaderIconCatalog({
