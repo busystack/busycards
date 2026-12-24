@@ -2,7 +2,7 @@ import 'package:busycards/src/app/app_theme.dart';
 import 'package:busycards/src/app/busycards_design.dart';
 import 'package:busycards/src/app/busycards_surface_colors.dart';
 import 'package:busycards/src/platform/gtk_font_service.dart';
-import 'package:flutter/material.dart';
+import 'package:busycards/src/app/flutter_material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaru/theme.dart';
 

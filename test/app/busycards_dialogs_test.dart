@@ -4,7 +4,7 @@ import 'package:busycards/src/app/busycards_design.dart';
 import 'package:busycards/src/app/busycards_dialogs.dart';
 import 'package:busycards/src/app/busycards_shortcuts.dart';
 import 'package:busycards/src/app/busycards_yaru_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:busycards/src/app/flutter_material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaru/yaru.dart';

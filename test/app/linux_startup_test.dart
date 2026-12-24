@@ -5,7 +5,7 @@ import 'package:busycards/main.dart';
 import 'package:busycards/src/application/cards_runtime.dart';
 import 'package:busycards/src/platform/gtk_header_icon_service.dart';
 import 'package:busycards/src/storage/contacts_database.dart';
-import 'package:flutter/material.dart';
+import 'package:busycards/src/app/flutter_material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

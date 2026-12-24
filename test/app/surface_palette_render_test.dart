@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:busycards/src/app/busycards_design.dart';
 import 'package:busycards/src/app/busycards_yaru_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:busycards/src/app/flutter_material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 

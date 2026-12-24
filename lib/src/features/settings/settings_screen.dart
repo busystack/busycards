@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:busystack_contacts/google.dart';
 import 'package:busystack_contacts/microsoft.dart';
 import 'package:busystack_contacts/carddav.dart';
-import 'package:flutter/material.dart';
+import 'package:busycards/src/app/flutter_material.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:yaru/yaru.dart';
 import 'package:uuid/uuid.dart';

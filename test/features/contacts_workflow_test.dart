@@ -6,7 +6,7 @@ import 'package:busycards/src/features/contacts/contact_editor.dart';
 import 'package:busycards/src/features/contacts/contacts_workspace.dart';
 import 'package:busycards/src/storage/contacts_database.dart';
 import 'package:busystack_contacts/busystack_contacts.dart';
-import 'package:flutter/material.dart';
+import 'package:busycards/src/app/flutter_material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

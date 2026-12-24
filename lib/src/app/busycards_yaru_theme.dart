@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:busycards/src/app/flutter_material.dart';
 import 'package:flutter/services.dart';
 import 'package:yaru/theme.dart';
 import 'package:yaru/widgets.dart'

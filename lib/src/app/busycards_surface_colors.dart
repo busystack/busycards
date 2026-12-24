@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:busycards/src/app/flutter_material.dart';
 
 @immutable
 class BusyCardsSurfaceColors extends ThemeExtension<BusyCardsSurfaceColors> {

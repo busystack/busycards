@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:busycards/src/app/flutter_material.dart';
 
 import '../busycards_design.dart';
 import '../busycards_surface_colors.dart';

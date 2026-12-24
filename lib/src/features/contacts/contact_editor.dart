@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:busycards/src/app/flutter_material.dart';
 import 'package:busystack_contacts/busystack_contacts.dart';
 
 import '../../application/cards_runtime.dart';
