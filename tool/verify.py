@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify exactly the four new sibling targets. Never discover a root workspace."""
+"""Qualify BusyCards and the shared library commits resolved by Pub."""
 import argparse
 from datetime import datetime, timezone
 import json
@@ -8,9 +8,11 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
+
+from verify_shared_dependencies import copy_shared, resolved_shared
 
 APP = Path(__file__).resolve().parents[1]
-NAMES = ('busystack_dav', 'busystack_graph', 'busystack_contacts', 'busycards')
 
 def main():
     parser = argparse.ArgumentParser()
@@ -24,12 +26,7 @@ def main():
     dart = flutter.parent / 'cache/dart-sdk/bin/dart'
     if not dart.is_file():
         parser.error('Supply the Flutter SDK bin/flutter executable')
-    targets = {name: (APP.parent / name).resolve(strict=True) for name in NAMES}
-    for name, directory in targets.items():
-        if directory.name != name or directory.parent != APP.parent or directory.is_symlink():
-            parser.error('Targets must be independent ordinary sibling directories')
-        if not (directory / 'pubspec.yaml').read_text().startswith('name: ' + name + '\n'):
-            parser.error('Unexpected package identity: ' + name)
+    targets = {'busycards': APP}
     output = (APP / args.output_dir).resolve()
     if not output.is_relative_to((APP / 'validation').resolve()):
         parser.error('Command evidence must remain below BusyCards validation/')
@@ -37,6 +34,7 @@ def main():
     (APP / 'validation/tmp').mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, TMPDIR=str(APP / 'validation/tmp'))
     env.setdefault('PUB_CACHE', str(APP / 'validation/pub-cache'))
+    env.setdefault('BUSYCARDS_MAVEN_REPOSITORY', str(APP / 'validation/helper-maven-repository'))
     results = []
     def run(label, name, command):
         if name not in targets:
@@ -61,15 +59,26 @@ def main():
     if results[-1]['exit']:
         return 1
     run('toolchain', 'busycards', [flutter, '--version'])
-    for name in NAMES[:3]:
-        run(name + '-pub', name, [dart, *resolution])
-        run(name + '-format', name, [dart, 'format', '--output=none', '--set-exit-if-changed', 'lib', 'test', 'example'])
-        run(name + '-analyze', name, [dart, 'analyze'])
-        run(name + '-test', name, [dart, 'test', '--reporter', 'expanded'])
-        run(name + '-example', name, [dart, 'run', 'example/main.dart'])
+    run('busycards-pub', 'busycards', [flutter, *resolution])
+    if results[-1]['exit']:
+        return 1
+    run('shared-git-provenance', 'busycards', [sys.executable, 'tool/verify_shared_dependencies.py'])
+    if results[-1]['exit']:
+        return 1
+    with tempfile.TemporaryDirectory(prefix='busycards-libraries-') as temporary:
+        targets.update(copy_shared(resolved_shared(APP, Path(env['PUB_CACHE'])), Path(temporary)))
+        for name in targets:
+            if name == 'busycards':
+                continue
+            run(name + '-pub', name, [dart, *resolution])
+            if results[-1]['exit']:
+                continue
+            run(name + '-format', name, [dart, 'format', '--output=none', '--set-exit-if-changed', 'lib', 'test', 'example'])
+            run(name + '-analyze', name, [dart, 'analyze'])
+            run(name + '-test', name, [dart, 'test', '--reporter', 'expanded'])
+            run(name + '-example', name, [dart, 'run', 'example/main.dart'])
     if not args.packages_only:
         run('offline-input-contract', 'busycards', [sys.executable, '-W', 'error::ResourceWarning', 'tool/test_prepare_offline.py', '-v'])
-        run('busycards-pub', 'busycards', [flutter, *resolution])
         run('official-dependencies', 'busycards', [sys.executable, 'tool/verify_upstream_packages.py', '--sdk', flutter.parent.parent])
         if results[-1]['exit']:
             return 1

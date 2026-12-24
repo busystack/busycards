@@ -3,20 +3,28 @@ description: BusyCards independent Linux contacts application.
 publish_to: none
 version: 0.1.0+1
 environment:
-  sdk: ^3.13.4
-  flutter: '>=3.47.5'
+  sdk: ^3.14.0
+  flutter: '>=3.50.1'
 dependencies:
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  # Exact contacts main revision: tool/shared_dependencies.json.
   busystack_contacts:
-    path: ../busystack_contacts
+    git:
+      url: https://github.com/busystack/busystack_contacts.git
+      tag_pattern: v{{version}}
+    version: ^0.1.0
   busystack_graph:
-    path: ../busystack_graph
+    git:
+      url: https://github.com/busystack/busystack_graph.git
+      tag_pattern: v{{version}}
+    version: ^0.1.0
   busystack_dav:
-    path: ../busystack_dav
+    git:
+      url: https://github.com/busystack/busystack_dav.git
+      tag_pattern: v{{version}}
+    version: ^0.1.0
   crypto: 3.0.7
   file_selector: 1.1.0
   flutter_riverpod: 3.4.3

@@ -6,3 +6,6 @@ native/microsoft_auth_helper/target/
 native/microsoft_auth_helper/.mvn-download/
 validation/
 tool/__pycache__/
+
+# Local Pub dependency overrides
+pubspec_overrides.yaml

@@ -85,7 +85,7 @@ class OfficialSdkTest(unittest.TestCase):
         (self.root / 'framework.dart').write_text('const official = true;\n')
         git('add', 'framework.dart'); git('commit', '-m', 'Official source fixture')
         revision = git('rev-parse', 'HEAD').decode().strip()
-        self.identity = {'frameworkRevision': revision, 'frameworkVersion': '3.47.5', 'dartSdkVersion': '3.13.4'}
+        self.identity = {'frameworkRevision': revision, 'frameworkVersion': '3.50.1', 'dartSdkVersion': '3.14.0'}
         cache = self.root / 'bin/cache'; cache.mkdir(parents=True)
         (cache / 'flutter.version.json').write_text(json.dumps(self.identity))
         self.binary = cache / 'dart-sdk/bin/dart'; self.binary.parent.mkdir(parents=True); self.binary.write_bytes(b'Official compiler fixture')

@@ -1,5 +1,9 @@
 # Build and source provenance
 
+This report records the historical Milestone 1 source layout. See the
+[BusyCards README](../../README.md) for the current build and offline inputs.
+
+
 Access/build date: 2026-10-04. The original BusyMax, BusyBox and BusyFiles repositories supplied read-only source and public dependency-artifact reference information. No resolution/build/test/generator was run in an original. No private donor application source is imported at runtime; source copies are ordinary independent files in the four new targets. See donor-map.md and read-only-verification.md.
 
 ## Toolchain and pins

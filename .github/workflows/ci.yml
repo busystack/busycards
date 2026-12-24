@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       source_bundle_url:
-        description: HTTPS URL of the owner-approved four-target source bundle
+        description: HTTPS URL of the owner-approved BusyCards application source archive
         required: false
       source_bundle_sha256:
         description: SHA-256 from the local artifact manifest
@@ -21,19 +21,17 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Materialize pinned sibling packages
-        run: python3 tool/checkout_shared_dependencies.py
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25.0.1'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.5'
+          flutter-version: '3.50.1'
           channel: stable
       - name: Linux dependencies
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libhandy-1-dev libsecret-1-dev xvfb dbus-x11 gnome-keyring python3 bubblewrap
-      - name: Verify current source and its exact siblings
+      - name: Verify current source and resolved Git releases
         run: python3 tool/verify.py
       - name: Build deterministic source and Linux artifacts
         run: python3 tool/package.py
@@ -50,7 +48,7 @@ jobs:
     if: ${{ inputs.source_bundle_url != '' && inputs.source_bundle_sha256 != '' }}
     runs-on: ubuntu-24.04
     steps:
-      - name: Fetch and verify the four-target source layout
+      - name: Fetch and verify the standalone application archive
         env:
           SOURCE_URL: ${{ inputs.source_bundle_url }}
           SOURCE_SHA256: ${{ inputs.source_bundle_sha256 }}
@@ -63,8 +61,12 @@ jobs:
           if hashlib.sha256(data).hexdigest()!=expected: raise ValueError('Source checksum mismatch')
           archive=pathlib.Path('source.tar.gz'); archive.write_bytes(data)
           with tarfile.open(archive) as tar:
-            allowed={'busycards','busystack_dav','busystack_graph','busystack_contacts'}
-            if any(pathlib.PurePosixPath(m.name).parts[0] not in allowed for m in tar.getmembers()): raise ValueError('Unexpected target')
+            members = tar.getmembers()
+            names = {entry.name for entry in members}
+            if len(names) != len(members) or any(pathlib.PurePosixPath(name).parts[:1] != ('busycards',) for name in names):
+                raise ValueError('Unexpected or duplicate archive member')
+            if not {'busycards/pubspec.yaml', 'busycards/pubspec.lock'} <= names:
+                raise ValueError('Application manifest or lockfile missing')
             tar.extractall('.',filter='data')
           PYCODE
       - uses: actions/setup-java@v6
@@ -73,16 +75,16 @@ jobs:
           java-version: '25.0.1'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.5'
+          flutter-version: '3.50.1'
           channel: stable
       - name: Linux dependencies
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libhandy-1-dev libsecret-1-dev xvfb dbus-x11 gnome-keyring python3 bubblewrap
-      - name: Verify the four authorized targets
+      - name: Verify the extracted application and resolved Git releases
         working-directory: busycards
         run: python3 tool/verify.py
-      - name: Source and Linux artifacts
+      - name: Linux and offline input artifacts
         working-directory: busycards
-        run: python3 tool/package.py
+        run: python3 tool/package.py --release-only
       - uses: actions/upload-artifact@v7
         if: always()
         with:

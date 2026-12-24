@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """Filesystem contracts for offline-input verification and independent copies."""
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
 import tempfile
+import sys
 import unittest
 from unittest.mock import patch
 
 TOOL = Path(__file__).with_name('prepare_offline.py')
-spec = importlib.util.spec_from_file_location('prepare_offline', TOOL)
-prepare = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(prepare)
+sys.path.insert(0, str(TOOL.parent))
+import prepare_offline as prepare
+from verify_shared_dependencies import git
 
 
 class OfflineInputsTest(unittest.TestCase):
@@ -23,6 +23,7 @@ class OfflineInputsTest(unittest.TestCase):
         self.inputs = self.root / 'inputs'
         self.app = self.root / 'app'
         self.app.mkdir()
+        self.records = {}
         self.payloads = {
             'pub-cache/hosted/pub.dev/example-1.0.0/lib/example.dart': b'public fixture',
             'maven-repository/example/1.0/example.jar': b'public jar fixture',
@@ -36,7 +37,28 @@ class OfflineInputsTest(unittest.TestCase):
             path.write_bytes(payload)
             self.files[name] = hashlib.sha256(payload).hexdigest()
         (self.inputs / 'maven-wrapper/apache-maven-3.10.0/bin/mvn').chmod(0o755)
+        for relative, name in prepare.bundle_paths().items():
+            repo = self.root / name
+            repo.mkdir()
+            git(repo, 'init', '--quiet', '--template=')
+            (repo / 'pubspec.yaml').write_text(f'name: {name}\n')
+            git(repo, 'add', 'pubspec.yaml')
+            identity = ('-c', 'user.email=fixture@example.org', '-c', 'user.name=Fixture')
+            git(repo, *identity, 'commit', '--quiet', '-m', 'Fixture')
+            git(repo, *identity, 'tag', '-a', 'v0.1.0', '-m', 'Fixture release')
+            bundle = self.inputs / relative
+            bundle.parent.mkdir(exist_ok=True)
+            git(repo, 'bundle', 'create', str(bundle), 'refs/tags/v0.1.0')
+            self.files[relative] = hashlib.sha256(bundle.read_bytes()).hexdigest()
+            self.records[name] = {
+                'url': f'https://github.com/busystack/{name}.git',
+                'version': '0.1.0',
+                'revision': git(repo, 'rev-parse', 'HEAD', text=True).strip(),
+            }
         self.write_manifest()
+        locks = patch.object(prepare, 'shared_locks', return_value=self.records)
+        locks.start()
+        self.addCleanup(locks.stop)
         for name, value in [('APP', self.app),
                             ('SQLCIPHER_SHA256', self.files['native/libsqlcipher.x64.linux.so'])]:
             substitution = patch.object(prepare, name, value)
@@ -49,7 +71,7 @@ class OfflineInputsTest(unittest.TestCase):
         # module instance; the unchanged production pin is asserted separately.
 
     def write_manifest(self):
-        (self.inputs / 'manifest.json').write_text(json.dumps({'files': self.files}))
+        (self.inputs / 'manifest.json').write_text(json.dumps({'schema': 2, 'files': self.files}))
 
     def execute(self):
         with patch('sys.argv', [str(TOOL), str(self.inputs)]):
@@ -72,7 +94,34 @@ class OfflineInputsTest(unittest.TestCase):
         self.assertTrue(os.access(wrapper, os.X_OK))
         native = self.app / '.dart_tool/hooks_runner/shared/sqlite3/build/download-cd09126c/libsqlcipher.so'
         self.assertEqual(native.read_bytes(), self.payloads['native/libsqlcipher.x64.linux.so'])
-        self.assertEqual(len([p for p in self.app.rglob('*') if p.is_file()]), 4)
+        cache = self.app / 'validation/pub-cache'
+        for name, record in self.records.items():
+            mirror = prepare.mirror_path(cache, name, record['url'])
+            self.assertEqual(git(mirror, 'show-ref', '--tags', '--dereference', text=True).splitlines()[-1],
+                             record['revision'] + ' refs/tags/v0.1.0^{}')
+            self.assertEqual(git(mirror, 'config', '--local', 'remote.origin.url', text=True).strip(),
+                             record['url'])
+            self.assertFalse((mirror / 'FETCH_HEAD').exists())
+
+    def test_wrong_git_commit_is_rejected_before_copy(self):
+        self.records['busystack_dav']['revision'] = 'a' * 40
+        self.assert_rejected_before_copy()
+
+    def test_missing_git_bundle_is_rejected_before_copy(self):
+        relative = 'git-bundles/busystack_dav.bundle'
+        (self.inputs / relative).unlink()
+        del self.files[relative]
+        self.write_manifest()
+        self.assert_rejected_before_copy()
+
+    def test_nonempty_pub_cache_is_rejected(self):
+        cache = self.app / 'validation/pub-cache'
+        cache.mkdir(parents=True)
+        file = cache / 'existing'
+        file.write_text('original')
+        with self.assertRaisesRegex(ValueError, 'empty Pub cache'):
+            self.execute()
+        self.assertEqual(file.read_text(), 'original')
 
     def test_unlisted_file_is_rejected_before_copy(self):
         (self.inputs / 'pub-cache/unlisted.txt').write_text('unlisted bytes')

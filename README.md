@@ -10,30 +10,36 @@ Browse/search cached contacts, switch sources, view full details/preserved sourc
 
 Linux presentation and native host were adapted directly from BusyMax: Flutter/Yaru inside one GTK/libhandy application window, one engine and direct FlView, with Flutter-owned full-height sidebar/header geometry. Fonts, contrast, window-button order, symbolic icons, native search styling, modal keyboard isolation and close decisions use the copied implementations. Rendered side-by-side acceptance remains a separate gate; source similarity is not proof of visual parity.
 
-The source bundle must be extracted as four ordinary siblings:
+The source archive contains a standalone `busycards/` directory and its
+committed Pub lockfile. Use Flutter 3.50.1 / Dart 3.14.0, Temurin Java 25.0.1,
+Maven 3.10.0 (the project wrapper), clang/CMake/Ninja/pkg-config, GTK 3/libhandy/
+libsecret development libraries, Python 3, and a Linux display with Secret
+Service. The Microsoft helper bundles its own Java runtime.
 
-```
-busystack_dav/
-busystack_graph/
-busystack_contacts/
-busycards/
-```
-
-Use Flutter 3.47.5 / Dart 3.13.4, Temurin Java 25.0.1, Maven 3.10.0 (owned wrapper), clang/CMake/Ninja/pkg-config, GTK 3/libhandy/libsecret development libraries, Python 3, and a working Linux display/Secret Service session. The Microsoft helper bundles its own Java runtime. No registration, token or secret belongs in build arguments. From `busycards/`:
-
-```
+```sh
 python3 tool/verify.py --flutter /path/to/flutter/bin/flutter
-python3 tool/package.py
+python3 tool/package.py --flutter /path/to/flutter/bin/flutter
 ```
 
-The verifier explicitly permits only these four targets, writes logs/exit codes under `validation/commands`, and never searches a suite workspace or invokes donor scripts. It performs locked resolution, non-mutating format checks, analysis/tests/public examples, localization, Java/native/protocol/cache checks, durable-store/stream harnesses and Linux debug/release builds. Failures remain failures even if an independent release artifact builds. CI materializes the manifest-pinned sibling checkouts to verify the current branch. Its optional source-bundle job reconstructs the same four siblings from an owner-approved HTTPS URL and SHA-256.
+The verifier resolves locked Git releases through Pub and tests the resolved
+library commits in temporary copies. It writes evidence under
+`validation/commands` and checks the helper, native integration, encrypted
+storage, Linux builds and public library APIs. Use `package.py --release-only`
+when packaging a qualified source archive extraction.
 
-For Git checkouts, `tool/shared_dependencies.json` records the canonical package
-URLs and exact tested commits. Contacts develops on `busystack_contacts/main`;
-the manifest pins that tested revision while Pub resolves the sibling path.
-Run `python3 tool/checkout_shared_dependencies.py` before verification; it
-rejects a wrong origin, revision, or dirty sibling. Source archives already
-contain the selected package trees and need no Git checkout.
+For local library development, create an ignored `pubspec_overrides.yaml` in
+the application checkout. Keep the overrides from `pubspec.yaml` in the local
+file alongside the libraries you are editing:
+
+```yaml
+dependency_overrides:
+  yaru_window: 0.2.2
+  busystack_contacts:
+    path: /path/to/busystack_contacts
+```
+
+Use ordinary `flutter pub get` while working with overrides. Remove the override
+file and restore the committed lockfile before running locked verification.
 
 For the supplied portable dependency-input bundle, extract it separately, then:
 
@@ -44,11 +50,13 @@ export BUSYCARDS_MAVEN_REPOSITORY="$PWD/validation/helper-maven-repository"
 python3 tool/verify.py --offline --flutter /path/to/flutter/bin/flutter
 ```
 
-Inputs contain independently copied public package/Maven artifacts and the SQLCipher binary matching sqlite3 3.6.0's embedded SHA-256. They contain no application store or credentials. Connected builds fetch the same locked public versions and native artifact without this bundle or a developer's private cache. See [provenance](docs/implementation/build-provenance.md).
+Inputs include the locked Git tags and objects, the required public Pub and Maven
+artifacts, and the SQLCipher binary matching sqlite3 3.6.0's embedded SHA-256.
+Restore the bundle into an empty Pub cache. They contain no application store or credentials. Connected builds fetch the same locked public versions and native artifact without this bundle or a developer's private cache. See [provenance](docs/implementation/build-provenance.md).
 
 Run a relocatable release from its extracted directory with `./busycards`. It does not install itself or register URI handlers. Desktop/AppStream/icon metadata are included for a future owner-approved install. `BUSYCARDS_PROFILE` selects a separate absolute application profile; default is BusyCards' own XDG data directory. Do not point it at another app's profile. Closing/disabling/removing connections never revokes consent for another application.
 
-Evidence and precise remaining gates: [Milestone 1 report](docs/implementation/milestone-1-report.md), [provider references](docs/implementation/provider-references.md), [read-only audit](docs/implementation/read-only-verification.md), [Milestone 2 handoff](docs/implementation/milestone-2-integration.md). No existing app was migrated. No live provider resource is authorized or tested. Fixtures, widget/native execution and live acceptance are reported separately. Milestone 2 requires a subsequent explicit authorization.
+Evidence and precise remaining gates: [Milestone 1 report](docs/implementation/milestone-1-report.md), [provider references](docs/implementation/provider-references.md), [read-only audit](docs/implementation/read-only-verification.md), [Milestone 2 handoff](docs/implementation/milestone-2-integration.md). These reports record the earlier milestone evidence, including the live provider gates.
 
 Apache-2.0, with BusyStack donor attributions in NOTICE; third-party licenses and the derived suite-style BusyCards icon are documented in [licenses](docs/implementation/licenses.md).
 
