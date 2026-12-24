@@ -102,6 +102,7 @@ jobs:
       - name: Linux dependencies
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libhandy-1-dev libsecret-1-dev xvfb dbus-x11 gnome-keyring python3 bubblewrap apparmor-profiles desktop-file-utils appstream
       - name: Prepare and verify Bubblewrap mount isolation
+        working-directory: busycards
         run: bash native/microsoft_auth_helper/tests/prepare_ci_bubblewrap.sh
 
       - name: Download and verify the pinned official Temurin archive
